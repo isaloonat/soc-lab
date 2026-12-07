@@ -1,0 +1,28 @@
+<!-- SOC Lab custom detection rules (Wazuh 4.14) -->
+<group name="soc_lab,">
+
+  <!-- Gap: built-in rules did not flag encoded PowerShell execution -->
+  <rule id="100100" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)powershell.*\s-(e|en|enc|enco|encod|encodedcommand)\s+[A-Za-z0-9+/=]{8,}</field>
+    <description>SOC Lab: Encoded PowerShell command executed: $(win.eventdata.commandLine)</description>
+    <mitre><id>T1059.001</id><id>T1027</id></mitre>
+  </rule>
+
+  <!-- Earlier, process-level signal for persistence (complements event 4732 / rule 60154) -->
+  <rule id="100101" level="12">
+    <if_group>sysmon_event1</if_group>
+    <field name="win.eventdata.commandLine" type="pcre2">(?i)net1?(\.exe)?"?\s+localgroup\s+administrators\s+\S+\s+/add</field>
+    <description>SOC Lab: net.exe used to add an account to local Administrators</description>
+    <mitre><id>T1098</id><id>T1136.001</id></mitre>
+  </rule>
+
+  <!-- Tuned brute force: faster, per-source-IP, higher severity than built-in 60204 (level 10) -->
+  <rule id="100102" level="12" frequency="5" timeframe="60">
+    <if_matched_sid>60122</if_matched_sid>
+    <same_field>win.eventdata.ipAddress</same_field>
+    <description>SOC Lab: RDP/Windows brute force - 5+ failed logons from $(win.eventdata.ipAddress) in 60s</description>
+    <mitre><id>T1110.001</id></mitre>
+  </rule>
+
+</group>
